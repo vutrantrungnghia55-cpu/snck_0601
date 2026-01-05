@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center; 
+            background: #fdf5e6; font-family: 'Quicksand', sans-serif; overflow: hidden; color: #5d4037;
+            perspective: 1500px;
+        }
+
+        /* --- CANVAS STYLES --- */
+        #balloonCanvas, #confettiCanvas { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            pointer-events: none; z-index: 999;
+        }
+        #balloonCanvas { display: none; }
+
+        .scene { display: none; text-align: center; z-index: 10; flex-direction: column; align-items: center; width: 100%; position: relative; }
+        #scene1 { display: flex; }
+
+        /* SCENE 1: CAKE */
+        .cake { font-size: 100px; cursor: pointer; position: relative; transition: transform 0.3s ease; }
+        .cake:active { transform: scale(0.9); }
+        .flame { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 35px; animation: flicker 0.1s infinite; text-shadow: 0 0 10px #ff9800; }
+        .flame.out { opacity: 0; transition: opacity 0.5s; }
+        @keyframes flicker { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } }
+
+        /* SCENE 2: TINH XẢO 3D CARD */
+        .card-container {
+            width: 280px; height: 380px; position: relative;
+            cursor: pointer; transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card-3d {
+            width: 100%; height: 100%; position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: left; /* Bản lề cạnh trái */
+            z-index: 2;
+        }
+
+        /* Hiệu ứng mở thiệp */
+        .card-container.open .card-3d {
+            transform: rotateY(-140deg);
+        }
+        /* Khi mở thì dịch nhẹ container sang phải để cân đối */
+        .card-container.open {
+            transform: translateX(50px);
+        }
+
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: 8px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* Mặt trước thiệp - Nhìn như hình chữ nhật phẳng */
+        .card-front {
+            background: #ff7675; color: white; z-index: 2;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* Mặt sau của tờ bìa (màu nhạt hơn tí) */
+        .card-back-cover {
+            background: #ff8e8d; transform: rotateY(180deg);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Nội dung bên trong nằm im */
+        .card-inside {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fffef0; z-index: 1; border-radius: 8px;
+            padding: 30px 20px; box-sizing: border-box; text-align: left;
+            background-image: repeating-linear-gradient(transparent, transparent 24px, #e0d5c1 25px);
+            line-height: 25px; box-shadow: inset 10px 0 20px rgba(0,0,0,0.05);
+        }
+
+        .letter-content { font-family: 'Dancing Script', cursive; font-size: 19px; color: #4e342e; }
+        .btn-open-album { 
+            margin-top: auto; padding: 10px 20px; background: #ff7675; color: white; 
+            border: none; border-radius: 25px; cursor: pointer; font-family: 'Quicksand';
+            box-shadow: 0 4px 10px rgba(255,118,117,0.3);
+        }
+
+        /* SCENE 3 & 4 (Giữ nguyên phong cách cũ nhưng tối ưu) */
+        .album-stack { position: relative; width: 280px; height: 280px; margin-bottom: 30px; }
+        .photo { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; 
+            border: 8px solid white; border-radius: 4px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.6s ease-in-out; cursor: pointer;
+        }
+        .mini-card { font-size: 50px; cursor: pointer; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-15px);} }
+
+        .letter-final-container {
+            max-height: 70vh; overflow-y: auto; width: 90%; max-width: 500px;
+            background: #ffffff; border-radius: 8px; position: relative; z-index: 10;
+        }
+        .letter-final { 
+            background-image: linear-gradient(#f0f0f0 1px, transparent 1px), linear-gradient(90deg, #f0f0f0 1px, transparent 1px);
+            background-size: 20px 20px; padding: 40px 25px; text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confettiCanvas"></canvas>
+    <canvas id="balloonCanvas"></canvas>
+
+    <div class="scene" id="scene1">
+        <div class="cake" onclick="handleBlowClick()">
+            <span class="flame" id="flame">🔥</span>🎂
+        </div>
+        <h2 style="color: #d4a017; margin-top: 20px;">Thổi nến để mở quà...</h2>
+    </div>
+
+    <div class="scene" id="scene2">
+        <div class="card-container" id="cardContainer" onclick="this.classList.toggle('open')">
+            <div class="card-3d">
+                <div class="card-face card-front">
+                    <div style="font-size: 60px;">🎁</div>
+                    <h3 style="font-family: 'Dancing Script'; font-size: 2rem;">Happy Birthday</h3>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Chạm để mở thiệp</p>
+                </div>
+                <div class="card-face card-back-cover">
+                    <div style="width: 80%; height: 80%; border: 2px dashed rgba(255,255,255,0.4); border-radius: 10px;"></div>
+                </div>
+            </div>
+
+            <div class="card-inside">
+                <div class="letter-content">
+                    <p>Mở ra đi</p>
+                    <p>Có một bất ngờ nhỏ dành riêng cho ní</p>
+                </div>
+                <button class="btn-open-album" onclick="event.stopPropagation(); toScene3()">Xem ảnh kỷ niệm 📸</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="scene" id="scene3">
+        <div class="album-stack" id="albumContainer">
+            <img src="https://i.ibb.co/gbBndKqK/1.jpg" class="photo" onclick="flip(this)">
+            <img src="https://i.ibb.co/V0VD0yhf/2.jpg" class="photo" onclick="flip(this)">
+            <img src="https://i.ibb.co/PG2shvt4/3.jpg" class="photo" onclick="flip(this)">      
+        </div>
+        <p>Chạm vào ảnh để lật...</p>
+        <div class="mini-card" onclick="toScene4()">💌</div>
+    </div>
+
+    <div class="scene" id="scene4">
+        <div class="letter-final-container">
+            <div class="letter-final">
+                <h1 style="font-family: 'Dancing Script'; color: #d4a017; text-align: center;">Hép pi bớt day, my fen!</h1>
+                <p>Nay là ngày của bạn thì tôi chả có gì hơn ngoài những lời chúc. 
+                <p>Chúc cho b đã giỏi thì càng thêm giỏi, đã xinh thì càng thêm xinh. Ko gì hơn hết là một người phụ nữ tài sắc vẹn toàn. Hiểu được giá trị của chính mình.</p>
+                <p>Tủi mới đoạn đường mới và những trải nghiệm mới, mong cho b mạnh tinh thần vững nội tâm lấy đó làm nền tảng trên con đường của chính mình. </p>
+                <p>Có thể sẽ đau chân, sẽ mệt và đôi khi gục gã nhưng đừng bỏ cuộc. Chỉ có khi đi mới biết mình đi đến đâu. Nên đừng lo lắng gì hết </p>
+                <p>Vì trong từ "Khôn" còn có chữ "Khờ" kia mà.</p>
+                <p>Đến đây là hết chữ ròi nha. Bạn thực sự xứng đáng với những nỗ lực của b🎂</p>
+                <p>Đừng quên yêu thương bản thân mình thật nhiều nhé. Bên cạnh bạn còn những người thân và bạn bè!</p>
+                <p style="text-align: right; font-weight: bold; margin-top: 30px;">tủi 18 giỏi giang xinh đẹp hơn🌷</p>
+            </div>
+        </div>
+        <button onclick="location.reload()" style="margin-top: 20px; background: #d4a017; color: white; border: none; padding: 10px 25px; border-radius: 20px; cursor: pointer; font-weight: bold;">
+            Quay lại từ đầu ✨
+        </button>
+    </div>
+
+    <script>
+    let isBlowing = false; // Biến kiểm soát trạng thái để tránh xung đột
+
+    // Hàm xử lý khi Thổi hoặc Click vào bánh
+    function handleBlowClick() {
+        if (isBlowing) return; // Nếu đang xử lý rồi thì thoát ra
+        isBlowing = true;
+
+        // 1. Hiệu ứng tắt nến
+        const flame = document.getElementById('flame');
+        if (flame) {
+            flame.classList.add('out');
+        }
+
+        // 2. Bắn pháo giấy chúc mừng
+        fireConfetti();
+
+        // 3. Chuyển sang Scene 2 (Mở thiệp) sau 0.8 giây
+        setTimeout(() => {
+            document.getElementById('scene1').style.display = 'none';
+            document.getElementById('scene2').style.display = 'flex';
+        }, 800);
+    }
+
+    function toScene3() {
+        document.getElementById('scene2').style.display = 'none';
+        document.getElementById('scene3').style.display = 'flex';
+    }
+
+    function toScene4() {
+        document.getElementById('scene3').style.display = 'none';
+        document.getElementById('scene4').style.display = 'flex';
+        document.getElementById('balloonCanvas').style.display = 'block';
+        runBalloons();
+    }
+
+    // Hàm lật ảnh trong Album
+    function flip(img) {
+        img.style.transform = "translateX(160%) rotate(45deg)";
+        img.style.opacity = "0";
+        setTimeout(() => {
+            const container = document.getElementById('albumContainer');
+            container.prepend(img);
+            img.style.transform = "rotate(" + (Math.random() * 10 - 5) + "deg)";
+            img.style.opacity = "1";
+        }, 500);
+    }
+
+    // --- HÀM FIRE CONFETTI (Pháo giấy) ---
+    function fireConfetti() {
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; 
+        canvas.height = window.innerHeight;
+        let particles = [];
+        for (let i = 0; i < 120; i++) {
+            particles.push({
+                x: canvas.width / 2, y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 12, vy: Math.random() * -12 - 5,
+                size: Math.random() * 7 + 3, color: `hsl(${Math.random()*360}, 70%, 60%)`,
+                gravity: 0.3, opacity: 1
+            });
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.vy += p.gravity; p.x += p.vx; p.y += p.vy; p.opacity -= 0.01;
+                ctx.globalAlpha = Math.max(0, p.opacity);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            if (particles.length > 0 && particles[0].opacity > 0) requestAnimationFrame(animate);
+        }
+        animate();
+    }
+
+    // --- HÀM BALLOONS (Bóng bay) ---
+    function runBalloons() {
+        const canvas = document.getElementById('balloonCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; 
+        canvas.height = window.innerHeight;
+        let balloons = [];
+        for(let i=0; i<15; i++) {
+            balloons.push({ 
+                x: Math.random()*canvas.width, 
+                y: canvas.height+100, 
+                s: Math.random()+0.5, 
+                r: Math.random()*20+15, 
+                c: `hsl(${Math.random()*360}, 70%, 80%)` 
+            });
+        }
+        function draw() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            balloons.forEach(b => {
+                b.y -= b.s;
+                ctx.beginPath(); 
+                ctx.fillStyle = b.c;
+                ctx.ellipse(b.x, b.y, b.r*0.8, b.r, 0, 0, Math.PI*2); 
+                ctx.fill();
+                if(b.y < -50) b.y = canvas.height + 100;
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    // --- KHỞI TẠO MICRO (Cảm biến thổi) ---
+    async function initMic() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioContext = new AudioContext();
+            const analyzer = audioContext.createAnalyser();
+            const microphone = audioContext.createMediaStreamSource(stream);
+            microphone.connect(analyzer);
+            const dataArray = new Uint8Array(analyzer.frequencyBinCount);
+
+            function sense() {
+                if (isBlowing) return; // Dừng cảm biến nếu đã thổi xong
+                analyzer.getByteFrequencyData(dataArray);
+                let avg = dataArray.reduce((a,b) => a+b)/dataArray.length;
+                
+                // Nếu tiếng thổi đủ lớn (> 45)
+                if (avg > 45) {
+                    handleBlowClick();
+                } else {
+                    requestAnimationFrame(sense);
+                }
+            }
+            sense();
+        } catch (e) { 
+            console.log("Microphone không khả dụng hoặc bị chặn."); 
+        }
+    }
+
+    // Chạy cảm biến Micro
+    initMic();
+</script>
+</body>
+</html>
